@@ -12,3 +12,6 @@ RUN apt-get update \
 COPY --from=build /workspace/target/*.jar app.jar
 EXPOSE 8095
 ENTRYPOINT ["java", "-jar", "app.jar"]
+
+LABEL org.opencontainers.image.source="https://github.com/human-centered-computing/nextlog" \
+      org.nextlife.source.kind="independent-product"
