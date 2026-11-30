@@ -36,7 +36,7 @@ Application-specific configuration, interfaces, and integrations belong here. Sh
 
 The [personal NextLife app workspace](https://github.com/muratdelen/NextLife/tree/main/apps/NextLog) remains a historical reference. Review dependencies, licenses, privacy and secrets before further migration.
 
-This workspace now includes an independent Compose project. The interface is built from `../NextLife/frontend` with a module-specific runtime configuration supplied by private NextConfig. Each deployment has its own network and lifecycle. NextID is reached by URL rather than a cross-module Compose dependency.
+This workspace now includes an independent Compose project. The interface is built from the shared NextLife product source with a module-specific runtime configuration supplied by private NextConfig. Each deployment has its own network and lifecycle. NextID is reached by URL rather than a cross-module Compose dependency.
 
 NextLog builds the user-owned private logging product in `backend/`, migrated from source revision f8b19a813c419a636af01ccd95b5c187473301f2 with source ownership and provenance retained. It is not a third-party open-source Core.
 
