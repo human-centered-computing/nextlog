@@ -1,0 +1,106 @@
+{
+  "name": "hcc-nextlog",
+  "services": {
+    "db": {
+      "image": "postgres:17",
+      "environment": {
+        "POSTGRES_DB": "nextlog",
+        "POSTGRES_USER": "nextlog",
+        "POSTGRES_PASSWORD": "${NEXTLOG_DB_PASSWORD:?Set database password}"
+      },
+      "volumes": [
+        "data:/var/lib/postgresql/data"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"
+        ],
+        "interval": "5s",
+        "timeout": "5s",
+        "retries": 20
+      },
+      "restart": "unless-stopped"
+    },
+    "api": {
+      "build": {
+        "context": ".",
+        "dockerfile": "Dockerfile"
+      },
+      "image": "hcc/nextlog:local",
+      "depends_on": {
+        "db": {
+          "condition": "service_healthy"
+        }
+      },
+      "environment": {
+        "SPRING_DATASOURCE_URL": "jdbc:postgresql://db:5432/nextlog",
+        "SPRING_DATASOURCE_USERNAME": "nextlog",
+        "SPRING_DATASOURCE_PASSWORD": "${NEXTLOG_DB_PASSWORD:?Set database password}",
+        "NEXTLOG_SECURITY_ENABLED": "true",
+        "NEXTLOG_INGEST_SECURITY_ENABLED": "true",
+        "NEXTLOG_INGEST_API_KEY": "${NEXTLOG_INGEST_API_KEY:?Set audit key}",
+        "NEXTLOG_ISSUER_URI": "${NEXTID_ISSUER:?Set issuer}",
+        "SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI": "${NEXTID_INTERNAL_URL:?Set identity URL}/realms/${NEXTID_REALM:?Set realm}/protocol/openid-connect/certs",
+        "NEXTLOG_IDENTITY_SERVER_URL": "${NEXTID_INTERNAL_URL:?Set identity URL}",
+        "NEXTLOG_IDENTITY_REALM": "${NEXTID_REALM:?Set realm}"
+      },
+      "ports": [
+        "127.0.0.1:${API_PORT:-8193}:8095"
+      ],
+      "extra_hosts": [
+        "host.docker.internal:host-gateway"
+      ],
+      "restart": "unless-stopped",
+      "networks": {
+        "default": null,
+        "ingress": {
+          "aliases": [
+            "hcc-nextlog-api"
+          ]
+        }
+      }
+    },
+    "ui": {
+      "build": {
+        "context": "${NEXTLIFE_SOURCE:-../nextlife}",
+        "dockerfile": "Dockerfile"
+      },
+      "image": "hcc/nextlog-ui:local",
+      "ports": [
+        "127.0.0.1:${UI_PORT:-8192}:80"
+      ],
+      "volumes": [
+        "${RUNTIME_CONFIG:?Set RUNTIME_CONFIG to the institution runtime JSON}:/usr/share/nginx/html/assets/runtime-config.json:ro",
+        "${BRANDING_ROOT:?Set institution branding root}/logos:/usr/share/nginx/html/assets/logos:ro",
+        "${BRANDING_ROOT:?Set institution branding root}/videos:/usr/share/nginx/html/assets/videos:ro"
+      ],
+      "extra_hosts": [
+        "host.docker.internal:host-gateway"
+      ],
+      "restart": "unless-stopped",
+      "networks": {
+        "default": null,
+        "ingress": {
+          "aliases": [
+            "hcc-nextlog-ui"
+          ]
+        }
+      },
+      "environment": {
+        "NEXTROLE_API_URL": "http://hcc-nextrole-api:8096",
+        "NEXTLOG_API_URL": "http://hcc-nextlog-api:8095",
+        "NEXTSUPPORT_API_URL": "http://hcc-nextsupport-api:8097"
+      }
+    }
+  },
+  "volumes": {
+    "data": null
+  },
+  "networks": {
+    "ingress": {
+      "external": true,
+      "name": "${HCC_INGRESS_NETWORK:-hcc-harran-ingress}"
+    }
+  }
+}
