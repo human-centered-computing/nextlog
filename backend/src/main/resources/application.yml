@@ -1,0 +1,46 @@
+server:
+  port: ${SERVER_PORT:8095}
+
+spring:
+  application:
+    name: nextlog-core
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5442/nextlog}
+    username: ${SPRING_DATASOURCE_USERNAME:nextlog}
+    password: ${SPRING_DATASOURCE_PASSWORD:nextlogpass}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${NEXTLOG_ISSUER_URI:http://login.harran.edu.tr/realms/harranuniversity}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+nextlog:
+  security:
+    enabled: ${NEXTLOG_SECURITY_ENABLED:false}
+  ingest:
+    security-enabled: ${NEXTLOG_INGEST_SECURITY_ENABLED:false}
+    api-key: ${NEXTLOG_INGEST_API_KEY:}
+  identity:
+    server-url: ${NEXTLOG_IDENTITY_SERVER_URL:http://nextid:8080}
+    realm: ${NEXTLOG_IDENTITY_REALM:harranuniversity}
+    client-id: ${NEXTLOG_IDENTITY_CLIENT_ID:nextlog-session-monitor}
+    client-secret: ${NEXTLOG_IDENTITY_CLIENT_SECRET:}
+    monitored-client-id: ${NEXTLOG_IDENTITY_MONITORED_CLIENT_ID:nextlife-web}
