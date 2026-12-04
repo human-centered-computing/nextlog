@@ -41,7 +41,7 @@ public class ApplicationLogController {
             @RequestParam(required = false) Instant dateTo,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size) {
-        Specification<ApplicationLog> spec = Specification.where(null);
+        Specification<ApplicationLog> spec = Specification.unrestricted();
         if (module != null && !module.isBlank()) spec = spec.and((r, q, cb) ->
                 cb.equal(cb.lower(r.get("module")), module.toLowerCase()));
         if (username != null && !username.isBlank()) spec = spec.and((r, q, cb) ->
