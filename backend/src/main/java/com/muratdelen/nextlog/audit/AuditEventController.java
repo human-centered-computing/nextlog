@@ -1,7 +1,7 @@
 package com.muratdelen.nextlog.audit;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.muratdelen.nextlog.common.SensitiveDataMasker;
 import com.muratdelen.nextlog.common.Severity;
 import jakarta.validation.Valid;
@@ -76,7 +76,7 @@ public class AuditEventController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,
             @RequestParam(defaultValue = "eventTime,desc") String sort) {
-        Specification<AuditEvent> spec = Specification.where(null);
+        Specification<AuditEvent> spec = Specification.unrestricted();
         spec = equalsIgnoreCase(spec, "module", module);
         spec = equalsIgnoreCase(spec, "eventType", eventType);
         spec = equalsIgnoreCase(spec, "action", action);

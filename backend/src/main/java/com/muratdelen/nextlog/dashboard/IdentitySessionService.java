@@ -1,7 +1,7 @@
 package com.muratdelen.nextlog.dashboard;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -191,7 +191,7 @@ public class IdentitySessionService {
                 lastAccessAt = accessedAt;
                 ipAddress = session.path("ipAddress").asText("");
             }
-            session.path("clients").elements().forEachRemaining(client -> {
+            session.path("clients").values().iterator().forEachRemaining(client -> {
                 String value = client.asText("");
                 if (!value.isBlank() && !clients.contains(value)) {
                     clients.add(value);

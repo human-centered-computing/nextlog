@@ -40,7 +40,7 @@ public class DeveloperIncidentController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,
             @RequestParam(defaultValue = "incidentTime,desc") String sort) {
-        Specification<DeveloperIncident> spec = Specification.where(null);
+        Specification<DeveloperIncident> spec = Specification.unrestricted();
         spec = eq(spec, "module", module);
         spec = eq(spec, "username", username);
         spec = eq(spec, "ipAddress", ipAddress);
