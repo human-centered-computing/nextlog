@@ -2,9 +2,25 @@
 
 **NextLife-Modul.**
 
+**Sprache wählen:** [English](README.md) · [Türkçe](README.tr.md) · [Deutsch](README.de.md) · [العربية](README.ar.md) · [Kurmancî](README.ku.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
+
 ![NextLog: Protokolliert Betriebsereignisse](assets/module-cover.webp)
 
-[English](README.md) · [Deutsch](README.de.md) · [Türkçe](README.tr.md) · [العربية](README.ar.md)
+## Rolle in NextLife
+
+Protokolliert autorisierte Betriebs- und Sicherheitsereignisse. Ein Protokoll ist kein Nachweis eines Nutzens für Menschen.
+
+### Umfang und Schutzmaßnahmen
+
+Nur notwendige Ereignisdaten verwenden und den Zugriff auf Protokolle beschränken. Ein Protokoll belegt keinen Nutzen für Menschen.
+
+## Zugehörige Module
+
+- [NextRole](https://github.com/human-centered-computing/nextrole/blob/main/README.de.md) · Legt fest, wer welche Handlungen in welchem Rahmen ausführen darf.
+- [NextAI](https://github.com/human-centered-computing/nextai/blob/main/README.de.md) · Gemeinsame Infrastruktur für Modelle und Werkzeuge. Sie prüft vor einer Handlung die Berechtigung und die erforderliche Freigabe.
+- [NextAudit](https://github.com/human-centered-computing/nextaudit/blob/main/README.de.md) · Prüft Nachweise und die jeweils konkrete Fassung unabhängig. Es trifft keine Freigabeentscheidungen.
+
+## Vorhandene Dokumentation
 
 > Implementierung und lokales Compose-Projekt verbleiben derzeit im Framework; Quellcodeübertragung und Validierung sind gesonderte Arbeiten. Dieses Repository belegt keine lauffähige Bereitstellung.
 >

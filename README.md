@@ -2,9 +2,25 @@
 
 **NextLife module.**
 
+**Read in:** [English](README.md) · [Türkçe](README.tr.md) · [Deutsch](README.de.md) · [العربية](README.ar.md) · [Kurmancî](README.ku.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
+
 ![NextLog: Records operational events](assets/module-cover.webp)
 
-[English](README.md) · [Deutsch](README.de.md) · [Türkçe](README.tr.md) · [العربية](README.ar.md)
+## Role in NextLife
+
+Records authorized operational and security events. A log does not prove human benefit.
+
+### Scope and safeguards
+
+Use only necessary event data and restrict access to records. A log does not establish that people benefited.
+
+## Related modules
+
+- [NextRole](https://github.com/human-centered-computing/nextrole/blob/main/README.md) · Defines who may do what and within which scope.
+- [NextAI](https://github.com/human-centered-computing/nextai/blob/main/README.md) · Shared infrastructure for models and tools; it checks authorization and required approval before actions.
+- [NextAudit](https://github.com/human-centered-computing/nextaudit/blob/main/README.md) · Independently checks evidence and exact revisions; it does not decide approvals.
+
+## Existing documentation
 
 > Product source and Docker packaging now live in this repository. Harran deployment configuration is loaded from NextConfig; Framework owns the specification. Local domain validation is recorded in the deployment runbook.
 >
