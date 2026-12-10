@@ -1,6 +1,8 @@
 # NextLog
 
-![Next Log: Records operational events](assets/module-cover.webp)
+**NextLife module.**
+
+![NextLog: Records operational events](assets/module-cover.webp)
 
 [English](README.md) · [Deutsch](README.de.md) · [Türkçe](README.tr.md) · [العربية](README.ar.md)
 
@@ -12,7 +14,7 @@
 
 ## Place in NextLife
 
-![Next Log: Records operational events. Restricted access to records.](assets/module-relationships.en.svg)
+![NextLog: Records operational events. Restricted access to records.](assets/module-relationships.en.svg)
 
 ## Repository and module dependencies
 

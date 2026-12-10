@@ -1,6 +1,8 @@
 # NextLog
 
-![Next Log: İşlem ve sistem olaylarını kaydeder](assets/module-cover.webp)
+**NextLife modülü.**
+
+![NextLog: İşlem ve sistem olaylarını kaydeder](assets/module-cover.webp)
 
 [English](README.md) · [Deutsch](README.de.md) · [Türkçe](README.tr.md) · [العربية](README.ar.md)
 
@@ -12,7 +14,7 @@
 
 ## NextLife içindeki konumu
 
-![Next Log: İşlem ve sistem olaylarını kaydeder. Kayıtlara sınırlı erişim.](assets/module-relationships.tr.svg)
+![NextLog: İşlem ve sistem olaylarını kaydeder. Kayıtlara sınırlı erişim.](assets/module-relationships.tr.svg)
 
 ## Depo ve modül bağımlılıkları
 

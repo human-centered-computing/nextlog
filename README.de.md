@@ -1,6 +1,8 @@
 # NextLog
 
-![Next Log: Protokolliert Betriebsereignisse](assets/module-cover.webp)
+**NextLife-Modul.**
+
+![NextLog: Protokolliert Betriebsereignisse](assets/module-cover.webp)
 
 [English](README.md) · [Deutsch](README.de.md) · [Türkçe](README.tr.md) · [العربية](README.ar.md)
 
@@ -12,7 +14,7 @@
 
 ## Rolle in NextLife
 
-![Next Log: Protokolliert Betriebsereignisse. Beschränkter Protokollzugriff.](assets/module-relationships.de.svg)
+![NextLog: Protokolliert Betriebsereignisse. Beschränkter Protokollzugriff.](assets/module-relationships.de.svg)
 
 ## Repository und Modulabhängigkeiten
 
