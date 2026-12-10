@@ -1,5 +1,7 @@
 # NextLog
 
+![Next Log: Protokolliert Betriebsereignisse](assets/module-cover.webp)
+
 [English](README.md) · [Deutsch](README.de.md) · [Türkçe](README.tr.md) · [العربية](README.ar.md)
 
 > Implementierung und lokales Compose-Projekt verbleiben derzeit im Framework; Quellcodeübertragung und Validierung sind gesonderte Arbeiten. Dieses Repository belegt keine lauffähige Bereitstellung.
@@ -7,6 +9,10 @@
 > [Quellspezifikation](https://github.com/human-centered-computing/nextlife-framework/blob/main/NextLog/README.de.md) · [Planung und Analyse](https://github.com/human-centered-computing/nextroadmap/tree/main/NextLog)
 
 > **Lokalisierungsstandard:** Englisch ist die maßgebliche Standard- und Ausweichsprache; Deutsch, Türkisch und Arabisch sind obligatorische auswählbare Übersetzungen. Bestehende zusätzliche Sprachen können beibehalten werden. Siehe [HCC-Richtlinie](https://github.com/human-centered-computing/.github/blob/main/POLICIES.md#10-multilingual-and-universal-design).
+
+## Rolle in NextLife
+
+![Next Log: Protokolliert Betriebsereignisse. Beschränkter Protokollzugriff.](assets/module-relationships.de.svg)
 
 ## Repository und Modulabhängigkeiten
 

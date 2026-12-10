@@ -1,5 +1,7 @@
 # NextLog
 
+![Next Log: İşlem ve sistem olaylarını kaydeder](assets/module-cover.webp)
+
 [English](README.md) · [Deutsch](README.de.md) · [Türkçe](README.tr.md) · [العربية](README.ar.md)
 
 > Uygulama kodu ve yerel Compose projesi şu anda Framework içinde kalmaktadır; bağımsız kod aktarımı ve doğrulaması ayrı çalışmadır. Bu depo çalışan bir kurulum iddiasında bulunmaz.
@@ -7,6 +9,10 @@
 > [Kaynak tanım](https://github.com/human-centered-computing/nextlife-framework/blob/main/NextLog/README.tr.md) · [Planlama ve analiz](https://github.com/human-centered-computing/nextroadmap/tree/main/NextLog)
 
 > **Yerelleştirme standardı:** İngilizce esas, varsayılan ve yedek dildir; Almanca, Türkçe ve Arapça zorunlu seçilebilir çevirilerdir. Mevcut ek diller korunabilir. Bkz. [HCC politikası](https://github.com/human-centered-computing/.github/blob/main/POLICIES.md#10-multilingual-and-universal-design).
+
+## NextLife içindeki konumu
+
+![Next Log: İşlem ve sistem olaylarını kaydeder. Kayıtlara sınırlı erişim.](assets/module-relationships.tr.svg)
 
 ## Depo ve modül bağımlılıkları
 
