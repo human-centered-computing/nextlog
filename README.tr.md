@@ -2,6 +2,8 @@
 
 # NextLog
 
+[İş akışı ve algoritma](docs/WORKFLOW.tr.md)
+
 **NextLife modülü.**
 
 ![NextLog: İşlem ve sistem olaylarını kaydeder](assets/module-cover.webp)

@@ -2,6 +2,8 @@
 
 # NextLog
 
+[Ablauf und Algorithmus (Englisch)](docs/WORKFLOW.md)
+
 **NextLife-Modul.**
 
 ![NextLog: Protokolliert Betriebsereignisse](assets/module-cover.webp)

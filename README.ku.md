@@ -2,6 +2,8 @@
 
 # NextLog
 
+[Herikîna kar û algorîtma (Îngilîzî)](docs/WORKFLOW.md)
+
 **Modûla NextLife.**
 
 ![NextLog · Modûla NextLife](assets/module-cover.webp)

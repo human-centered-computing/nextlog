@@ -2,6 +2,8 @@
 
 # NextLog
 
+[Flujo de trabajo y algoritmo (inglés)](docs/WORKFLOW.md)
+
 **Módulo de NextLife.**
 
 ![NextLog · Módulo de NextLife](assets/module-cover.webp)
