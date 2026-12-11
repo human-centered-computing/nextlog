@@ -2,6 +2,8 @@
 
 # NextLog
 
+[Workflow and algorithm](docs/WORKFLOW.md)
+
 **NextLife module.**
 
 ![NextLog: Records operational events](assets/module-cover.webp)
