@@ -91,3 +91,18 @@ cd ../nextconfig/harran.edu.tr/NextLog
 ```
 
 The canonical local URLs are `https://nextlife.harran.edu.tr` and `https://nextid.harran.edu.tr`. Initial local hostname and certificate installation requires the operating-system administrator step documented in NextConfig. Existing databases are preserved; changing a realm image does not overwrite an existing realm automatically.
+
+## How an audit event is recorded
+
+```mermaid
+flowchart TD
+    A["Receive and validate an audit event"] --> B["Normalize action and fill missing event fields"]
+    B --> C["Mask sensitive values in message, metadata and actor email"]
+    C --> D["Persist the audit event"]
+    D --> E["Return the created event"]
+    D -.-> F["Authorized views query stored events"]
+```
+
+[Audit controller](backend/src/main/java/com/muratdelen/nextlog/audit/AuditEventController.java) · [Integration tests](backend/src/test/java/com/muratdelen/nextlog/NextLogApiIntegrationTest.java)
+
+This diagram describes the implementation in this repository. It is not a deployment or browser acceptance claim.
