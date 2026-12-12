@@ -1,0 +1,69 @@
+name: Exact NextLog image verification (no publish)
+on:
+  push:
+    branches: [verify/harran-nextlog-65d20d2]
+permissions:
+  contents: read
+jobs:
+  build-and-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      EXPECTED_SOURCE: 65d20d2cf650cf26f98962edb754c4c698a317bb
+      PG_IMAGE: docker.io/library/postgres@sha256:081f1bc7bd5e143dbb6e487b710bbc27712cdcfaced4c071b8e47349aa1b4171
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Build exact public source, including Java tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$EXPECTED_SOURCE"
+          test "$(git diff --name-only "$EXPECTED_SOURCE" HEAD)" = ".github/workflows/locked-image-verify.yml"
+          context=$(mktemp -d)
+          trap 'rm -r -- "$context"' EXIT
+          git archive "$EXPECTED_SOURCE" Dockerfile .dockerignore backend LICENSE source-provenance.json | tar -x -C "$context"
+          grep -Fxq '                    GNU AFFERO GENERAL PUBLIC LICENSE' "$context/LICENSE"
+          docker build --pull --label "org.opencontainers.image.revision=$EXPECTED_SOURCE" \
+            --tag nextlog-locked:verify "$context"
+          test "$(docker image inspect nextlog-locked:verify --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')" = "$EXPECTED_SOURCE"
+      - name: Smoke PostgreSQL migrations, API security and scoped ingest
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'docker rm -f nextlog-verify pg-verify >/dev/null 2>&1 || true; docker network rm verify-nextlog >/dev/null 2>&1 || true' EXIT
+          db_pass=$(openssl rand -hex 24)
+          api_key=$(openssl rand -hex 24)
+          echo "::add-mask::$db_pass"
+          echo "::add-mask::$api_key"
+          docker network create --internal verify-nextlog
+          docker run -d --network verify-nextlog --name pg-verify \
+            -e POSTGRES_DB=nextlog -e POSTGRES_USER=nextlog -e "POSTGRES_PASSWORD=$db_pass" "$PG_IMAGE"
+          for attempt in $(seq 1 40); do
+            if docker exec pg-verify pg_isready -h 127.0.0.1 -U nextlog -d nextlog; then break; fi
+            sleep 2
+          done
+          docker exec pg-verify pg_isready -h 127.0.0.1 -U nextlog -d nextlog
+          docker run -d --network verify-nextlog --name nextlog-verify \
+            -e SPRING_DATASOURCE_URL=jdbc:postgresql://pg-verify:5432/nextlog \
+            -e SPRING_DATASOURCE_USERNAME=nextlog -e "SPRING_DATASOURCE_PASSWORD=$db_pass" \
+            -e NEXTLOG_SECURITY_ENABLED=true -e NEXTLOG_INGEST_SECURITY_ENABLED=true -e "NEXTLOG_INGEST_API_KEY=$api_key" \
+            -e NEXTLOG_ISSUER_URI=http://disabled.invalid/realms/synthetic \
+            -e SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://disabled.invalid/jwks \
+            -e NEXTLOG_IDENTITY_SERVER_URL=http://disabled.invalid nextlog-locked:verify
+          for attempt in $(seq 1 60); do
+            if docker exec nextlog-verify curl -fsS --max-time 2 http://127.0.0.1:8095/actuator/health > /tmp/nextlog-health.json; then break; fi
+            sleep 2
+          done
+          python3 -c 'import json; assert json.load(open("/tmp/nextlog-health.json"))["status"] == "UP"'
+          test "$(docker exec pg-verify psql -U nextlog -d nextlog -Atc "SELECT count(*) FROM flyway_schema_history WHERE success AND version IN ('1','2')" )" = 2
+          endpoint=http://127.0.0.1:8095/api/audit-events
+          input='{"module":"nextid","action":"LOGIN","status":"SUCCESS"}'
+          curl_in() { docker exec nextlog-verify curl --silent --show-error --max-time 10 "$@"; }
+          test "$(curl_in -o /dev/null -w '%{http_code}' "$endpoint")" = 401
+          test "$(curl_in -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data "$input" "$endpoint")" = 401
+          test "$(curl_in -o /tmp/created.json -w '%{http_code}' -H 'Content-Type: application/json' -H "X-NextLog-Api-Key: $api_key" --data "$input" "$endpoint")" = 201
+          docker exec nextlog-verify cat /tmp/created.json | python3 -c 'import json, sys; d=json.load(sys.stdin); assert d["id"]; assert d["action"]=="LOGIN_SUCCESS"'
+          echo "Built exact public NextLog source $EXPECTED_SOURCE; PostgreSQL health and Flyway migrations; unauthorized read/ingest denied; authenticated synthetic ingest accepted."
