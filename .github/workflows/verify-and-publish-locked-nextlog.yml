@@ -1,0 +1,187 @@
+name: Verify and publish exact NextLog candidate (no deploy)
+on:
+  push:
+    branches: [verify/harran-nextlog-65d20d2]
+    paths: [.github/workflows/verify-and-publish-locked-nextlog.yml]
+permissions:
+  contents: read
+jobs:
+  build-and-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      EXPECTED_SOURCE: 65d20d2cf650cf26f98962edb754c4c698a317bb
+      PG_IMAGE: docker.io/library/postgres@sha256:081f1bc7bd5e143dbb6e487b710bbc27712cdcfaced4c071b8e47349aa1b4171
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Build exact public source, including Java tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^^)" = "$EXPECTED_SOURCE"
+          test "$(git diff --name-only "$EXPECTED_SOURCE" HEAD -- Dockerfile .dockerignore backend LICENSE source-provenance.json)" = ""
+          context=$(mktemp -d)
+          trap 'rm -r -- "$context"' EXIT
+          git archive "$EXPECTED_SOURCE" Dockerfile .dockerignore backend LICENSE source-provenance.json | tar -x -C "$context"
+          grep -Fxq '                    GNU AFFERO GENERAL PUBLIC LICENSE' "$context/LICENSE"
+          docker build --pull --platform linux/amd64 --label "org.opencontainers.image.revision=$EXPECTED_SOURCE" \
+            --tag nextlog-compiled:locked "$context"
+          docs="$context/dist/docs"
+          mkdir -p "$docs/java-notices"
+          cp "$context/LICENSE" "$context/source-provenance.json" "$docs/"
+          git archive --format=tar "$EXPECTED_SOURCE" | gzip -n > "$docs/nextlog-corresponding-source.tar.gz"
+          (cd "$docs" && sha256sum nextlog-corresponding-source.tar.gz > nextlog-corresponding-source.sha256)
+          cid=$(docker create --network none nextlog-compiled:locked)
+          trap 'docker rm -f "$cid" >/dev/null 2>&1 || true; rm -r -- "$context"' EXIT
+          docker cp "$cid:/app/app.jar" "$context/app.jar"
+          docker run --rm --network none --entrypoint dpkg-query nextlog-compiled:locked -W > "$docs/ubuntu-package-versions.txt"
+          docker run --rm --network none --entrypoint java nextlog-compiled:locked -version > "$docs/java-version.txt" 2>&1
+          DOCS="$docs" JAR="$context/app.jar" python3 - <<'PY'
+          import io, os, pathlib, re, zipfile
+          base = pathlib.Path(os.environ["DOCS"]) / "java-notices"
+          with zipfile.ZipFile(os.environ["JAR"]) as app:
+              libraries = sorted(n for n in app.namelist() if re.fullmatch(r"BOOT-INF/lib/[-_.+a-zA-Z0-9]+[.]jar", n))
+              (base / "libraries.txt").write_text("\n".join(libraries) + "\n")
+              for lib in libraries:
+                  folder = base / pathlib.PurePosixPath(lib).name
+                  with zipfile.ZipFile(io.BytesIO(app.read(lib))) as jar:
+                      for index, name in enumerate(sorted(jar.namelist())):
+                          head = pathlib.PurePosixPath(name).name
+                          if name.endswith("/") or not re.match(r"^(LICENSE|NOTICE|COPYING|DEPENDENCIES|CREDITS|COPYRIGHT)([.\-_].*)?$", head, re.I):
+                              continue
+                          folder.mkdir(exist_ok=True)
+                          safe = re.sub(r"[^-_.a-zA-Z0-9]", "_", head)
+                          (folder / f"{index:05d}-{safe}").write_bytes(jar.read(name))
+          PY
+          cat > "$docs/SOURCE.txt" <<EOF
+          NextLog application revision: $EXPECTED_SOURCE
+          Corresponding source: https://github.com/human-centered-computing/nextlog/tree/$EXPECTED_SOURCE
+          The corresponding locked public product tree (including its build recipe and license) is also archived beside this file. No institutional configuration is included.
+          The application license and migration provenance are preserved separately. Individual dependency licenses remain in the shipped JAR and are copied where present in java-notices/.
+          Eclipse Temurin upstream sources and notices: https://github.com/adoptium/temurin25-binaries
+          Ubuntu sources and distribution notices: https://launchpad.net/ubuntu/+source ; installed package versions in ubuntu-package-versions.txt; distribution notices in /usr/share/doc.
+          The base image and apt demand are as identified in the locked product Dockerfile. This candidate adds only the notice/source directory to the exact product build.
+          EOF
+          cat > "$context/dist/Dockerfile" <<EOF
+          FROM nextlog-compiled:locked
+          COPY docs/ /usr/share/doc/nextlog/
+          LABEL org.opencontainers.image.licenses="AGPL-3.0-only" org.opencontainers.image.url="https://github.com/human-centered-computing/nextlog/tree/$EXPECTED_SOURCE"
+          EOF
+          docker build --platform linux/amd64 --tag nextlog-locked:verify "$context/dist"
+          docker run --rm --network none --entrypoint /bin/sh nextlog-locked:verify -ec \
+            'cd /usr/share/doc/nextlog && sha256sum -c nextlog-corresponding-source.sha256 && test -s LICENSE && test -s java-notices/libraries.txt && test -s ubuntu-package-versions.txt'
+          test "$(docker image inspect nextlog-locked:verify --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')" = "$EXPECTED_SOURCE"
+      - name: Smoke PostgreSQL migrations, API security and scoped ingest
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'docker rm -f nextlog-verify pg-verify >/dev/null 2>&1 || true; docker network rm verify-nextlog >/dev/null 2>&1 || true' EXIT
+          db_pass=$(openssl rand -hex 24)
+          api_key=$(openssl rand -hex 24)
+          echo "::add-mask::$db_pass"
+          echo "::add-mask::$api_key"
+          docker network create --internal verify-nextlog
+          docker run -d --network verify-nextlog --name pg-verify \
+            -e POSTGRES_DB=nextlog -e POSTGRES_USER=nextlog -e "POSTGRES_PASSWORD=$db_pass" "$PG_IMAGE"
+          for attempt in $(seq 1 40); do
+            if docker exec pg-verify pg_isready -h 127.0.0.1 -U nextlog -d nextlog; then break; fi
+            sleep 2
+          done
+          docker exec pg-verify pg_isready -h 127.0.0.1 -U nextlog -d nextlog
+          docker run -d --network verify-nextlog --name nextlog-verify \
+            -e SPRING_DATASOURCE_URL=jdbc:postgresql://pg-verify:5432/nextlog \
+            -e SPRING_DATASOURCE_USERNAME=nextlog -e "SPRING_DATASOURCE_PASSWORD=$db_pass" \
+            -e NEXTLOG_SECURITY_ENABLED=true -e NEXTLOG_INGEST_SECURITY_ENABLED=true -e "NEXTLOG_INGEST_API_KEY=$api_key" \
+            -e NEXTLOG_ISSUER_URI=http://disabled.invalid/realms/synthetic \
+            -e SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://disabled.invalid/jwks \
+            -e NEXTLOG_IDENTITY_SERVER_URL=http://disabled.invalid nextlog-locked:verify
+          for attempt in $(seq 1 60); do
+            if docker exec nextlog-verify curl -fsS --max-time 2 http://127.0.0.1:8095/actuator/health > /tmp/nextlog-health.json; then break; fi
+            sleep 2
+          done
+          python3 -c 'import json; assert json.load(open("/tmp/nextlog-health.json"))["status"] == "UP"'
+          test "$(docker exec pg-verify psql -U nextlog -d nextlog -Atc "SELECT count(*) FROM flyway_schema_history WHERE success AND version IN ('1','2')" )" = 2
+          endpoint=http://127.0.0.1:8095/api/audit-events
+          input='{"module":"nextid","action":"LOGIN","status":"SUCCESS"}'
+          curl_in() { docker exec nextlog-verify curl --silent --show-error --max-time 10 "$@"; }
+          test "$(curl_in -o /dev/null -w '%{http_code}' "$endpoint")" = 401
+          test "$(curl_in -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data "$input" "$endpoint")" = 401
+          test "$(curl_in -o /tmp/created.json -w '%{http_code}' -H 'Content-Type: application/json' -H "X-NextLog-Api-Key: $api_key" --data "$input" "$endpoint")" = 201
+          docker exec nextlog-verify cat /tmp/created.json | python3 -c 'import json, sys; d=json.load(sys.stdin); assert d["id"]; assert d["action"]=="LOGIN_SUCCESS"'
+          echo "Built exact public NextLog source $EXPECTED_SOURCE; PostgreSQL health and Flyway migrations; unauthorized read/ingest denied; authenticated synthetic ingest accepted."
+
+      - name: Prepare verified image archive for the separate publish job
+        run: |
+          set -euo pipefail
+          docker save nextlog-locked:verify | gzip -1 > nextlog-verified.tar.gz
+          sha256sum nextlog-verified.tar.gz > nextlog-verified.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nextlog-verified-image
+          path: |
+            nextlog-verified.tar.gz
+            nextlog-verified.sha256
+          retention-days: 2
+          if-no-files-found: error
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/verify/harran-nextlog-65d20d2'
+    needs: build-and-smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      EXPECTED_SOURCE: 65d20d2cf650cf26f98962edb754c4c698a317bb
+      IMAGE: ghcr.io/human-centered-computing/nextlog
+      GHCR_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: nextlog-verified-image
+      - name: Confirm private publication and digest pull of the verified image
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum -c nextlog-verified.sha256
+          docker load < nextlog-verified.tar.gz
+          state=$(mktemp -d)
+          trap 'rm -r -- "$state"; docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+          anon_url='https://ghcr.io/token?service=ghcr.io&scope=repository:human-centered-computing/nextlog:pull'
+          anon_check() {
+            status=$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' "$anon_url")
+            case "$status" in 401|403) echo "Anonymous pull denied: HTTP $status";;
+              *) echo "Unexpected anonymous registry access: HTTP $status"; return 1;;
+            esac
+          }
+          privacy_check() {
+            status=$(curl --silent --show-error --max-time 15 --output "$state/package.json" --write-out '%{http_code}' \
+              -H "Authorization: Bearer $GHCR_TOKEN" https://api.github.com/orgs/human-centered-computing/packages/container/nextlog)
+            case "$status" in
+              200) jq -e '.visibility == "private"' "$state/package.json" >/dev/null ;;
+              403|404) echo "Visibility metadata unavailable (HTTP $status); GHCR defaults new packages to private; anonymous pull independently denied." ;;
+              *) echo "Cannot confirm package access: HTTP $status"; return 1 ;;
+            esac
+          }
+          anon_check
+          privacy_check
+          fields() { docker image inspect "$1" | jq -S '.[0] | {Os, Architecture, Variant, Created, Author, Config, RootFS}'; }
+          fields nextlog-locked:verify > "$state/reviewed.json"
+          jq -e --arg rev "$EXPECTED_SOURCE" '.Os=="linux" and .Architecture=="amd64" and .Config.Labels["org.opencontainers.image.revision"]==$rev and .Config.Labels["org.opencontainers.image.source"]=="https://github.com/human-centered-computing/nextlog"' "$state/reviewed.json" >/dev/null
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          ref="$IMAGE:candidate-${EXPECTED_SOURCE:0:12}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          if docker buildx imagetools inspect "$ref" >/dev/null 2>&1; then echo "Refusing to overwrite existing tag"; exit 1; fi
+          docker tag nextlog-locked:verify "$ref"
+          docker image push --platform linux/amd64 "$ref" | tee "$state/push.log"
+          digest=$(sed -n 's/.*digest: \(sha256:[a-f0-9]\{64\}\).*/\1/p' "$state/push.log" | sort -u)
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          pinned="$IMAGE@$digest"
+          docker pull --platform linux/amd64 "$pinned"
+          fields "$pinned" > "$state/downloaded.json"
+          cmp "$state/reviewed.json" "$state/downloaded.json"
+          anon_check
+          privacy_check
+          printf 'Verified immutable NextLog candidate: %s\nExact source with license: https://github.com/human-centered-computing/nextlog/tree/%s\nMatching tested image config and ordered layer IDs. No deployment.\n' "$pinned" "$EXPECTED_SOURCE" | tee -a "$GITHUB_STEP_SUMMARY"
