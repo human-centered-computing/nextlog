@@ -90,3 +90,5 @@ cd ../nextconfig/harran.edu.tr/NextLog
 ```
 
 Tüm kaynaklar sabitlenmiş HCC depo sürümlerinden alınır; eski NETXLIFE klasörü çalışma bağımlılığı değildir. Yerel alan adı ve sertifika kurulumundaki yönetici adımı NextConfig içinde açıklanır. Yeni adresler https://nextlife.harran.edu.tr ve https://nextid.harran.edu.tr olacaktır.
+
+- [Kişisel verisiz modül teşhis kayıtları ve hata kodları](docs/MODULE-DIAGNOSTICS.tr.md)
