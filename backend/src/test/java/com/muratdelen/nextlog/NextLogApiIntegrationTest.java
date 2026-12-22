@@ -20,7 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.flyway.enabled=false",
         "nextlog.security.enabled=false",
         "nextlog.ingest.security-enabled=true",
-        "nextlog.ingest.api-key=test-api-key"
+        "nextlog.ingest.api-key=test-api-key",
+        "NEXTVOICE_DIAGNOSTICS_KEY=nextvoice-diagnostics-test"
 })
 @AutoConfigureMockMvc
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -29,6 +30,53 @@ class NextLogApiIntegrationTest {
     @Autowired ObjectMapper mapper;
 
     private static final String KEY = "X-NextLog-Api-Key";
+
+    @Test
+    void acceptsOnlyAnAuthenticatedRegisteredDiagnosticCodeAndStoresNoIdentifiers() throws Exception {
+        String url = "/api/module-diagnostics/nextvoice";
+        String header = "X-NextLog-Diagnostic-Key";
+        String code = "DIRECTORY_NOT_CONFIGURED";
+        mvc.perform(post(url).header(KEY, "test-api-key").contentType(MediaType.TEXT_PLAIN).content(code))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post(url).header(header, "nextvoice-diagnostics-test").contentType(MediaType.TEXT_PLAIN)
+                        .content("person@example.test"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(url).header(header, "nextvoice-diagnostics-test").contentType(MediaType.TEXT_PLAIN)
+                        .content("a".repeat(65)))
+                .andExpect(status().isPayloadTooLarge());
+        mvc.perform(post(url).header(header, "nextvoice-diagnostics-test").header("X-NextLog-Module-Version", "0.1.0-SNAPSHOT").contentType(MediaType.TEXT_PLAIN).content(code))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/application-logs").param("module", "nextvoice").param("level", "WARN"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].logger").value("nextvoice.nextorg.routing-directory"))
+                .andExpect(jsonPath("$.content[0].metadataJson", containsString(code)))
+                .andExpect(jsonPath("$.content[0].metadataJson", containsString("0.1.0-SNAPSHOT")))
+                .andExpect(jsonPath("$.content[0].stackTrace").isEmpty())
+                .andExpect(jsonPath("$.content[0].requestId").isEmpty())
+                .andExpect(jsonPath("$.content[0].userId").isEmpty())
+                .andExpect(jsonPath("$.content[0].username").isEmpty())
+                .andExpect(jsonPath("$.content[0].ipAddress").isEmpty());
+    }
+
+    @Test
+    void acceptsClosureVerificationDiagnosticsWithoutIdentityOrRawRequestDetails() throws Exception {
+        for (String code : java.util.List.of("OWNER_SESSION_UNAVAILABLE", "OWNER_DIRECTORY_UNAVAILABLE")) {
+            mvc.perform(post("/api/module-diagnostics/nextvoice")
+                    .header("X-NextLog-Diagnostic-Key", "nextvoice-diagnostics-test")
+                    .contentType(MediaType.TEXT_PLAIN).content(code))
+                    .andExpect(status().isNoContent());
+        }
+        mvc.perform(get("/api/application-logs").param("module", "nextvoice").param("level", "ERROR"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.content[0].logger").value("nextvoice.nextid.closure-identity"))
+                .andExpect(jsonPath("$.content[0].metadataJson", containsString("nextid")))
+                .andExpect(jsonPath("$.content[0].requestId").isEmpty())
+                .andExpect(jsonPath("$.content[0].userId").isEmpty())
+                .andExpect(jsonPath("$.content[0].username").isEmpty())
+                .andExpect(jsonPath("$.content[0].ipAddress").isEmpty());
+    }
 
     @Test
     @Order(1)

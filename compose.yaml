@@ -39,6 +39,7 @@
         "SPRING_DATASOURCE_PASSWORD": "${NEXTLOG_DB_PASSWORD:?Set database password}",
         "NEXTLOG_SECURITY_ENABLED": "true",
         "NEXTLOG_INGEST_SECURITY_ENABLED": "true",
+        "NEXTVOICE_DIAGNOSTICS_KEY": "${NEXTVOICE_DIAGNOSTICS_KEY:-}",
         "NEXTLOG_INGEST_API_KEY": "${NEXTLOG_INGEST_API_KEY:?Set audit key}",
         "NEXTLOG_ISSUER_URI": "${NEXTID_ISSUER:?Set issuer}",
         "SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI": "${NEXTID_INTERNAL_URL:?Set identity URL}/realms/${NEXTID_REALM:?Set realm}/protocol/openid-connect/certs",

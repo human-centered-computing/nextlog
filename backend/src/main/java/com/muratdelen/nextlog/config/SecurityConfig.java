@@ -49,7 +49,8 @@ public class SecurityConfig {
                                 "/v3/api-docs/**"
                         ).permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.POST,
-                                "/api/audit-events", "/api/developer-incidents", "/api/application-logs").permitAll()
+                                "/api/audit-events", "/api/developer-incidents", "/api/application-logs",
+                                "/api/module-diagnostics/nextvoice").permitAll()
                         .requestMatchers("/api/security/**").hasAnyAuthority("nextlog.security.view", "nextlog.admin")
                         .requestMatchers(org.springframework.http.HttpMethod.POST,
                                 "/api/developer-incidents/*/**").hasAnyAuthority("nextlog.incident.manage", "nextlog.admin")
